@@ -12,6 +12,8 @@ import java.time.LocalDate;
  * Read-only aggregations behind the home screen's monthly insights card.
  * Only POSTED entries count: a reversed transaction and its reversing entry
  * are both excluded, so the month shows what the user actually spent.
+ * Entries are bucketed by calendar month of the transaction date, the same
+ * bucketing the monthly statement export uses.
  */
 public interface InsightsRepository extends Repository<Transaction, UUID> {
 
@@ -19,9 +21,9 @@ public interface InsightsRepository extends Repository<Transaction, UUID> {
             SELECT c.name AS label, t.type AS type, SUM(t.amount) AS total, COUNT(*) AS entries
             FROM transactions t
             JOIN categories c ON c.id = t.category_id
-            WHERE t.user_id = :userId
-              AND t.transaction_date >= :monthStart
-              AND t.transaction_date <  :nextMonthStart
+            WHERE CAST(t.user_id AS varchar) = CAST(:userId AS varchar)
+              AND date_trunc('month', t.transaction_date) >= :monthStart
+              AND date_trunc('month', t.transaction_date) <  :nextMonthStart
               AND t.status = 'POSTED'
             GROUP BY c.name, t.type
             ORDER BY total DESC
@@ -33,9 +35,9 @@ public interface InsightsRepository extends Repository<Transaction, UUID> {
     @Query(value = """
             SELECT split_part(t.description, '/', 2) AS label, t.type AS type, SUM(t.amount) AS total, COUNT(*) AS entries
             FROM transactions t
-            WHERE t.user_id = :userId
-              AND t.transaction_date >= :monthStart
-              AND t.transaction_date <  :nextMonthStart
+            WHERE CAST(t.user_id AS varchar) = CAST(:userId AS varchar)
+              AND date_trunc('month', t.transaction_date) >= :monthStart
+              AND date_trunc('month', t.transaction_date) <  :nextMonthStart
               AND t.status = 'POSTED'
               AND t.type = 'EXPENSE'
               AND t.description LIKE 'UPI/%'
