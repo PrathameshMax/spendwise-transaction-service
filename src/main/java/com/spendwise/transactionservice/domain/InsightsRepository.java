@@ -4,14 +4,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.time.LocalDate;
 
 /**
  * Read-only aggregations behind the home screen's monthly insights card.
  * Only POSTED entries count: a reversed transaction and its reversing entry
  * are both excluded, so the month shows what the user actually spent.
+ * Predicates compare raw columns (user_id, transaction_date) so that
+ * idx_transactions_user_id and idx_transactions_transaction_date stay usable;
+ * the month is a half-open range [monthStart, nextMonthStart).
  */
 public interface InsightsRepository extends Repository<Transaction, UUID> {
 
