@@ -21,9 +21,9 @@ public interface InsightsRepository extends Repository<Transaction, UUID> {
             SELECT c.name AS label, t.type AS type, SUM(t.amount) AS total, COUNT(*) AS entries
             FROM transactions t
             JOIN categories c ON c.id = t.category_id
-            WHERE CAST(t.user_id AS varchar) = CAST(:userId AS varchar)
-              AND date_trunc('month', t.transaction_date) >= :monthStart
-              AND date_trunc('month', t.transaction_date) <  :nextMonthStart
+            WHERE t.user_id = :userId                     -- UUID parameter, raw column
+              AND t.transaction_date >  = :monthStart     -- half-open date range
+              AND t.transaction_date <  :nextMonthStart
               AND t.status = 'POSTED'
             GROUP BY c.name, t.type
             ORDER BY total DESC
@@ -35,9 +35,9 @@ public interface InsightsRepository extends Repository<Transaction, UUID> {
     @Query(value = """
             SELECT split_part(t.description, '/', 2) AS label, t.type AS type, SUM(t.amount) AS total, COUNT(*) AS entries
             FROM transactions t
-            WHERE CAST(t.user_id AS varchar) = CAST(:userId AS varchar)
-              AND date_trunc('month', t.transaction_date) >= :monthStart
-              AND date_trunc('month', t.transaction_date) <  :nextMonthStart
+            WHERE t.user_id = :userId                     -- UUID parameter, raw column
+              AND t.transaction_date >  = :monthStart     -- half-open date range
+              AND t.transaction_date <  :nextMonthStart
               AND t.status = 'POSTED'
               AND t.type = 'EXPENSE'
               AND t.description LIKE 'UPI/%'
